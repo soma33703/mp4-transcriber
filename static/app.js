@@ -16,15 +16,15 @@ for (let i = 0; i < 75; i++) {
 
 function choose(file) {
   if (!file || busy) return;
-  if (!/\.mp4$/i.test(file.name) || file.size > 200 * 1024 ** 2 || !file.size) {
+  if (!/\.mp3$/i.test(file.name) || file.size > 200 * 1024 ** 2 || !file.size) {
     selected = null;
     fileInput.value = "";
     el("start").disabled = true;
-    el("filename").textContent = "MP4をドロップ";
+    el("filename").textContent = "MP3をドロップ";
     el("meta").textContent = "最大200 MiB・音声30分まで";
     el("output").hidden = true;
     el("empty").hidden = false;
-    status.textContent = "200 MiB以下の、音声入りのMP4を選んでください。";
+    status.textContent = "200 MiB以下の、MP3を選んでください。";
     return;
   }
   selected = file;
@@ -80,7 +80,7 @@ el("upload").onsubmit = async event => {
   el("empty").hidden = false;
   const language = el("language");
   el("start").disabled = fileInput.disabled = language.disabled = true;
-  status.textContent = "動画を送信しています…";
+  status.textContent = "音声を送信しています…";
   progress.removeAttribute("value");
   progress.hidden = false;
   try {
@@ -109,7 +109,7 @@ el("save").onclick = () => {
   const url = URL.createObjectURL(new Blob([content], {type: "text/plain;charset=utf-8"}));
   const a = document.createElement("a");
   a.href = url;
-  a.download = selected.name.replace(/\.mp4$/i, "") + ".txt";
+  a.download = selected.name.replace(/\.mp3$/i, "") + ".txt";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };

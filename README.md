@@ -1,10 +1,18 @@
-# mp4-transcriber · 音綴り
+# 音綴り · MP3文字起こし
 
-MP4をドロップして、動画の音声をタイムスタンプ付きで文字起こしするWebアプリです。日本語・英語・言語の自動判定に対応し、結果をTXTで保存できます。
+MP3の話し声を日本語・英語・言語自動判定で書き起こし、タイムスタンプ付きのTXTを保存できます。Windows版とWeb版は同じ faster-whisper の多言語 small モデル、CPU int8、音声区間検出を使います。入力は1ファイル200 MiB・30分までです。
 
-## 起動方法
+## Windowsで使う
 
-Python 3.11〜3.12 と FFmpeg（`ffmpeg` コマンド）を用意して、リポジトリ直下で実行します。
+1. [最新版の Ototsuzuri.exe をダウンロード](https://github.com/soma33703/mp4-transcriber/releases/latest/download/Ototsuzuri.exe)してダブルクリックします。Windows 10/11 x64 用です。
+2. ファイル選択欄でMP3を選び、言語を指定して「文字起こしを開始」を押します。
+3. 結果を確認して「TXTで保存」を押します。
+
+音声認識はPC上で行います。初回はアプリの実行環境を展開し、最初の文字起こし時にモデル（約500 MB）をダウンロードします。PythonやFFmpegの個別インストールは不要です。起動時にDLL不足と表示された場合は、[Microsoft Visual C++ 再頒布可能パッケージ（x64）](https://aka.ms/vs/17/release/vc_redist.x64.exe)をインストールしてください。起動エラーのログは `%LOCALAPPDATA%\Ototsuzuri\desktop.log` に保存します。
+
+## Web版を手元で起動
+
+Python 3.11〜3.12 で次を実行し、http://127.0.0.1:3000 を開いてください。
 
 ```sh
 python -m venv .venv
@@ -13,12 +21,8 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Windows PowerShell の仮想環境の有効化は `.\.venv\Scripts\Activate.ps1` です。起動後、ブラウザで http://127.0.0.1:3000 を開いてください。
+Windows PowerShellでは仮想環境を `.\.venv\Scripts\Activate.ps1` で有効化します。MP3を選んで「文字起こしを開始」を押し、完了までページを開いておいてください。アップロードした一時ファイルは処理後に削除し、結果はサーバーのメモリに1時間保持します。
 
-初回の文字起こし時に faster-whisper が多言語の small モデル（約500 MB）をダウンロードします。以降はキャッシュを利用します。APIキーは不要です。環境変数 `WHISPER_MODEL` でモデル名またはダウンロード済みモデルのディレクトリを指定できます。
+## Windows版のビルド
 
-## 利用方法
-
-MP4（最大200 MiB、最初の音声トラックの長さが30分以内）を選び、言語を指定して「文字起こしを開始」を押します。完了するまでページを開いたままお待ちください。
-
-音声認識はアプリを起動したマシンのCPUで行います。動画の一時ファイルは音声抽出後またはエラー時に削除します。結果はサーバーのメモリで完了から1時間保持します。1プロセスで同時に1件処理する個人利用向けの構成です。
+Python 3.12（pipを含む）と Go 1.22 以降を用意し、リポジトリ直下で `python windows/build.py build` を実行します。Windows用CPythonと依存ライブラリを取得して、`build/Ototsuzuri.exe` を生成します。
