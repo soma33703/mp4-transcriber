@@ -1,0 +1,47 @@
+name: Build Windows desktop release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+          cache: false
+      - run: python windows/build.py build
+      - name: Verify packaged Windows GUI and inference imports
+        shell: pwsh
+        run: |
+          $launcher = Start-Process build/Ototsuzuri.exe -PassThru
+          try {
+            $deadline = (Get-Date).AddMinutes(2)
+            do {
+              Start-Sleep -Seconds 1
+              if ($launcher.HasExited) { throw "Launcher exited" }
+              $window = Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -like '*MP3*'
+            } until ($window -or (Get-Date) -ge $deadline)
+            if (!$window) { throw "Desktop window did not open" }
+            $runtime = Get-ChildItem "$env:LOCALAPPDATA/Ototsuzuri/runtime-*" -Directory | Select-Object -First 1
+            & (Join-Path $runtime.FullName python.exe) -c "from recognition import recognize; import wx"
+            if ($LASTEXITCODE) { throw "Recognition imports failed" }
+          } finally {
+            if ($window) { $window.CloseMainWindow() }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ototsuzuri-Windows-x64
+          path: build/Ototsuzuri.exe
+      - name: Publish installer
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" build/Ototsuzuri.exe --verify-tag --title "音綴り ${{ github.ref_name }}" --notes "Windows x64 用 MP3 文字起こしアプリ。"
